@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RAG実験レポート：どこまで高度にできるか（2026-12-04）</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2433;--sub:#5b6475;--line:#e3e6ec;--acc:#2f5bd3;--acc2:#e8eefc;--ok:#1d8a5a;--bad:#c0392b;--grey:#b7bdc8;--grey2:#d9dde4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:16px;align-items:center;position:sticky;top:0;z-index:5;font-size:14px}
+header b{font-size:15px}header a{color:var(--acc);text-decoration:none;margin-left:auto}
+main{max-width:920px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:28px;line-height:1.4;margin:8px 0 6px}
+.lead{font-size:18px;color:#2a3245;margin:0 0 6px}
+.meta{color:var(--sub);font-size:13px;margin-bottom:28px}
+h2{font-size:21px;margin:56px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
+h2 small{display:block;font-size:13px;color:var(--acc);font-weight:600;letter-spacing:.04em}
+.point{font-size:17px;font-weight:600;margin:6px 0 14px}
+p{margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:18px 0}
+.lessons .card{margin:0;padding:16px 18px}
+.lessons .n{font-size:12px;font-weight:700;color:var(--acc)}
+.lessons .t{font-weight:700;font-size:16px;margin:2px 0 6px;line-height:1.5}
+.lessons .num{font-size:22px;font-weight:700;color:var(--ink);line-height:1.3}
+.lessons .num span{font-size:13px;color:var(--sub);font-weight:400;margin-left:4px}
+.lessons .d{font-size:13.5px;color:var(--sub);line-height:1.7;margin-top:4px}
+svg{width:100%;height:auto;display:block;font-family:inherit}
+.src{font-size:12px;color:var(--sub);margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.ans{border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.75}
+.ans .k{font-size:12px;font-weight:700;margin-bottom:6px}
+.ans.ng{background:#fdf3f2;border:1px solid #f1c7c1}.ans.ng .k{color:var(--bad)}
+.ans.okk{background:#f1f9f5;border:1px solid #bfe3cf}.ans.okk .k{color:var(--ok)}
+ul,ol{padding-left:1.4em}li{margin:4px 0}
+.note{background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:14px;color:#3a4256}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}th{color:var(--sub);font-weight:600;background:#fafbfc}
+td.r,th.r{text-align:right}
+td:first-child{white-space:nowrap}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:#eef1f6;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<header><b>RAG・AIエージェント実験場</b><span style="color:var(--sub)">実験レポート</span></header>
+<main>
+
+<h1>RAGの賢さは、モデルより<br>「ノートの手入れ」と「数字の出し方の決まり」で決まる</h1>
+<p class="lead">GA4分析チームのナレッジとGA4の日別集計データを使い、48問の評価セットで6つの手法を測った。</p>
+<div class="meta">2026-12-04 実施 ・ Cloudflare Workers / D1 / Vectorize / Workers AI ＋ Claude Haiku 5.5 ・ 3回の評価で合計1ドル未満</div>
+
+<div class="lessons">
+  <div class="card"><div class="n">教訓 1</div><div class="t">ノートは足すより、消して置き換える</div><div class="num">86% → 76% → 86%<span>1位正解</span></div><div class="d">古い手順書や重複を23本混ぜると落ち、消すと戻る</div></div>
+  <div class="card"><div class="n">教訓 2</div><div class="t">検索のあとに、Claudeで並べ直す</div><div class="num">86% → 97%<span>1位正解</span></div><div class="d">1問あたり約0.05円。散らかったノートでも93%まで戻る</div></div>
+  <div class="card"><div class="n">教訓 3</div><div class="t">数字はAIにSQLを書かせず、指標の辞書から出す</div><div class="num">93.8% → 97.9%<span>正解率</span></div><div class="d">「それっぽい間違った数字」を仕組みで止める</div></div>
+  <div class="card"><div class="n">教訓 4</div><div class="t">権限は、探す前に絞る</div><div class="num">5件 vs 2.9件<span>AIに渡せる資料</span></div><div class="d">後で消すと、見られる文書が少ない人ほど答えが弱くなる</div></div>
+  <div class="card"><div class="n">教訓 5</div><div class="t">評価セットを先に作り、評価も直し続ける</div><div class="num">48問<span>検索と答えを採点</span></div><div class="d">残った外れの多くは、検索ではなく採点基準の問題だった</div></div>
+</div>
+
+<h2><small>全体図</small>どこで何をしているか</h2>
+<p class="point">質問は「文章で答えるもの」と「数字で答えるもの」で通り道が分かれる。今回の手法は、その道のどこかに1つずつ入る。</p>
+<div class="card">
+<svg viewBox="0 0 860 360" role="img" aria-label="RAGとエージェントの流れと、各手法が入る場所">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8a93a6"/></marker></defs>
+  <g font-size="13" fill="#1d2433">
+    <rect x="10" y="150" width="110" height="56" rx="10" fill="#fff" stroke="#c9cfda"/><text x="65" y="183" text-anchor="middle" font-weight="700">質問</text>
+    <rect x="160" y="150" width="120" height="56" rx="10" fill="#fff" stroke="#c9cfda"/><text x="220" y="175" text-anchor="middle" font-weight="700">エージェント</text><text x="220" y="194" text-anchor="middle" fill="#5b6475" font-size="12">道具を選ぶ</text>
+    <!-- 文章の道 -->
+    <text x="330" y="34" fill="#5b6475" font-size="12" font-weight="700">文章で答える道（RAG）</text>
+    <rect x="320" y="46" width="118" height="62" rx="10" fill="#e8eefc" stroke="#2f5bd3"/><text x="379" y="72" text-anchor="middle" font-weight="700">権限で絞る</text><text x="379" y="92" text-anchor="middle" font-size="11.5" fill="#2f5bd3">結果5</text>
+    <rect x="456" y="46" width="118" height="62" rx="10" fill="#fff" stroke="#c9cfda"/><text x="515" y="68" text-anchor="middle" font-weight="700">検索</text><text x="515" y="86" text-anchor="middle" font-size="11.5" fill="#5b6475">ベクトル＋全文</text><text x="515" y="101" text-anchor="middle" font-size="11.5" fill="#2f5bd3">結果3 文脈つき</text>
+    <rect x="592" y="46" width="118" height="62" rx="10" fill="#e8eefc" stroke="#2f5bd3"/><text x="651" y="72" text-anchor="middle" font-weight="700">並べ直す</text><text x="651" y="92" text-anchor="middle" font-size="11.5" fill="#2f5bd3">結果1</text>
+    <rect x="728" y="46" width="118" height="62" rx="10" fill="#fff" stroke="#c9cfda"/><text x="787" y="72" text-anchor="middle" font-weight="700">答える</text><text x="787" y="92" text-anchor="middle" font-size="11.5" fill="#5b6475">資料を引用</text>
+    <path d="M592,118 C560,150 470,150 450,118" fill="none" stroke="#2f5bd3" stroke-dasharray="4 4" marker-end="url(#ah)"/>
+    <text x="521" y="160" text-anchor="middle" font-size="11.5" fill="#2f5bd3">足りなければ言い換えて探し直す（最大2回・結果3）</text>
+    <!-- 素材 -->
+    <rect x="456" y="190" width="254" height="40" rx="10" fill="#fff" stroke="#c9cfda" stroke-dasharray="3 3"/><text x="583" y="215" text-anchor="middle" font-size="12.5">ナレッジ（文書15本）<tspan fill="#c0392b"> ← 散らかすと悪化：結果2</tspan></text>
+    <line x1="515" y1="190" x2="515" y2="112" stroke="#c9cfda"/>
+    <!-- 数字の道 -->
+    <text x="330" y="262" fill="#5b6475" font-size="12" font-weight="700">数字で答える道</text>
+    <rect x="320" y="274" width="180" height="62" rx="10" fill="#e8eefc" stroke="#2f5bd3"/><text x="410" y="298" text-anchor="middle" font-weight="700">指標の辞書を引く</text><text x="410" y="318" text-anchor="middle" font-size="11.5" fill="#2f5bd3">結果4 AIは名前を選ぶだけ</text>
+    <rect x="530" y="274" width="180" height="62" rx="10" fill="#fff" stroke="#c9cfda"/><text x="620" y="298" text-anchor="middle" font-weight="700">SQLを組み立てて実行</text><text x="620" y="318" text-anchor="middle" font-size="11.5" fill="#5b6475">GA4の集計 6,097行</text>
+    <rect x="728" y="274" width="118" height="62" rx="10" fill="#fff" stroke="#c9cfda"/><text x="787" y="300" text-anchor="middle" font-weight="700">答える</text><text x="787" y="318" text-anchor="middle" font-size="11.5" fill="#5b6475">注意書きつき</text>
+  </g>
+  <g stroke="#8a93a6" fill="none" marker-end="url(#ah)">
+    <path d="M120,178 H156"/><path d="M280,170 C300,150 300,90 316,80"/><path d="M280,186 C300,206 300,296 316,302"/>
+    <path d="M438,77 H452"/><path d="M574,77 H588"/><path d="M710,77 H724"/><path d="M500,305 H526"/><path d="M710,305 H724"/>
+  </g>
+</svg>
+<div class="src">青い箱が今回の実験で足したもの。</div>
+</div>
+
+<h2><small>実験の設計</small>同じ48問・同じ採点で「入れる前」と「入れた後」を比べた</h2>
+<table>
+<tr><th>項目</th><th>中身</th></tr>
+<tr><td>ナレッジ</td><td>GA4分析チームの文書15本（定義・手順・決定記録・会議メモ。1本はわざと旧版）。劣化実験用に、古い・重複・会議メモなど23本を別に用意</td></tr>
+<tr><td>数字</td><td>GA4の日別・イベント別・流入元別の集計6,097行（BigQueryから出力。公開版は乱数のサンプルに差し替え）と、有報の企業年収</td></tr>
+<tr><td>評価セット</td><td>48問。文章で答える29問・数字12問・混合4問・答えのない質問3問</td></tr>
+<tr><td>検索の採点</td><td>正しい文書が上位5件に入ったか、1位に来たか（1位正解）、MRR、旧版が1位に来た回数</td></tr>
+<tr><td>答えの採点</td><td>各問に「入っているべき点」を2〜3個決め、Claude Haikuが1点ずつ判定。全点そろって正解</td></tr>
+<tr><td>答えるAI</td><td>Claude Haiku 5.5（安いモデルでどこまで行けるかを見るため）</td></tr>
+</table>
+
+<h2><small>結果 1 ・ 並べ直し（リランキング）</small>一番効いたのは、検索の後にClaudeに読み直させること</h2>
+<p class="point">多めに20件拾い、質問と一緒に読ませて並べ直すと、正しい文書が1位に来る割合が86.2%から96.6%に上がった。</p>
+<div class="card">
+<svg viewBox="0 0 860 300" role="img" aria-label="探し方ごとの1位正解率">
+  <text x="0" y="20" font-size="15" font-weight="700" fill="#1d2433">正しい文書が1位に来た割合（29問）</text>
+  <g font-size="13.5" fill="#1d2433">
+    <!-- scale: 0-100% -> 300..820 -->
+    <line x1="300" y1="40" x2="300" y2="282" stroke="#c9cfda"/>
+    <text x="290" y="72" text-anchor="end">全文検索だけ</text><rect x="300" y="56" width="412.4" height="24" rx="3" fill="#d9dde4"/><text x="720" y="73" fill="#5b6475">79.3%</text>
+    <text x="290" y="117" text-anchor="end">ベクトル検索だけ</text><rect x="300" y="101" width="448.2" height="24" rx="3" fill="#d9dde4"/><text x="756" y="118" fill="#5b6475">86.2%</text>
+    <text x="290" y="162" text-anchor="end">ハイブリッド（両方を合わせる）</text><rect x="300" y="146" width="448.2" height="24" rx="3" fill="#b7bdc8"/><text x="756" y="163" fill="#5b6475">86.2%</text>
+    <text x="290" y="207" text-anchor="end">＋専用モデルで並べ直し（無料）</text><rect x="300" y="191" width="466.4" height="24" rx="3" fill="#b7bdc8"/><text x="774" y="208" fill="#5b6475">89.7%</text>
+    <text x="290" y="252" text-anchor="end" font-weight="700">＋Claude Haikuで並べ直し</text><rect x="300" y="236" width="502.3" height="24" rx="3" fill="#2f5bd3"/><text x="810" y="253" font-weight="700" fill="#2f5bd3">96.6%</text>
+  </g>
+</svg>
+<div class="src">索引#1（見出しで区切る・500字）、ハイブリッド検索の上位5件。Haikuで並べ直すと、旧版の文書が1位に来る事故も1回→0回。</div>
+</div>
+<p><b>なぜ効くか。</b>埋め込みは質問と文書を別々に数字にして近さを見るだけ。並べ直しは2つを同時に読むので、「似ているが答えではない文書」を見分けられる。</p>
+<p><b>専用モデルが伸びなかった理由。</b>Cloudflareで使える並べ直しモデルは bge-reranker-base の1つだけで、英語・中国語向け。日本語の社内文書ならLLMで並べ直すのが現実的。</p>
+
+<h2><small>結果 2 ・ ノートの肥大</small>ノートを増やすと悪くなる。対策の1番は「消す」</h2>
+<p class="point">「手順書が充実するほど性能が悪化し、同じ間違いを繰り返した」という経験を、わざと再現できた。</p>
+<div class="card">
+<svg viewBox="0 0 860 340" role="img" aria-label="ノートを散らかすと1位正解率が下がり、整理すると戻る">
+  <text x="0" y="20" font-size="15" font-weight="700" fill="#1d2433">散らかすと落ち、消すと戻る（1位正解・29問）</text>
+  <!-- y: 70%..100% -> 300..60 ; x: 170, 430, 690 -->
+  <g stroke="#eceff3"><line x1="120" y1="60" x2="680" y2="60"/><line x1="120" y1="140" x2="680" y2="140"/><line x1="120" y1="220" x2="680" y2="220"/><line x1="120" y1="300" x2="680" y2="300" stroke="#c9cfda"/></g>
+  <g font-size="12" fill="#5b6475" text-anchor="end"><text x="112" y="64">100%</text><text x="112" y="144">90%</text><text x="112" y="224">80%</text><text x="112" y="304">70%</text></g>
+  <g font-size="13.5" fill="#1d2433" text-anchor="middle">
+    <text x="160" y="326">元の15本</text><text x="400" y="326" fill="#c0392b" font-weight="700">23本を混ぜた</text><text x="640" y="326">「消す」印を除いた</text>
+  </g>
+  <rect x="320" y="60" width="160" height="240" fill="#c0392b" opacity=".05"/>
+  <!-- hybrid: 86.2 75.9 86.2 -> y = 300 - (v-70)*8 -->
+  <polyline points="160,170.4 400,252.8 640,170.4" fill="none" stroke="#b7bdc8" stroke-width="3"/>
+  <g fill="#b7bdc8"><circle cx="160" cy="170.4" r="6"/><circle cx="400" cy="252.8" r="6"/><circle cx="640" cy="170.4" r="6"/></g>
+  <g font-size="13" fill="#5b6475" text-anchor="middle"><text x="160" y="158">86.2%</text><text x="400" y="276">75.9%</text><text x="640" y="158">86.2%</text></g><text x="696" y="175" font-size="13" font-weight="700" fill="#5b6475">ハイブリッド検索</text>
+  <!-- +llm: 96.6 93.1 100 -->
+  <polyline points="160,87.2 400,115.2 640,60" fill="none" stroke="#2f5bd3" stroke-width="3"/>
+  <g fill="#2f5bd3"><circle cx="160" cy="87.2" r="6"/><circle cx="400" cy="115.2" r="6"/><circle cx="640" cy="60" r="6"/></g>
+  <g font-size="13" fill="#2f5bd3" text-anchor="middle"><text x="160" y="110">96.6%</text><text x="400" y="139">93.1%</text><text x="640" y="84">100%</text></g><text x="696" y="65" font-size="13" font-weight="700" fill="#2f5bd3">＋Haiku並べ直し</text>
+</svg>
+<div class="src">答えの正解率（32問）も同じ形：96.9% → 90.6% → 96.9%。混ぜたのは、定義が変わる前の古い手順書10本、言い回し違いの重複、会議メモ（未決の案を含む）、思いつきメモ、残してよい新しい文書3本。</div>
+</div>
+<p><b>何が起きていたか。</b>古い手順書は今の文書と同じ言葉を使うので、検索の上位を奪う。AIは新旧の資料を両方受け取り、どちらが正しいか分からないまま答える。「Looker Studioのダッシュボードはどこ？」に「ある」と「まだ作っていない」の両方を引いて混乱し、保存クエリの名前は重複に押し出されて「書かれていない」と答えた。同じ古い文書が毎回上位に来るので、<b>同じ間違いを繰り返す</b>。</p>
+<table>
+<tr><th>対策</th><th>効き目</th><th>使いどころ</th></tr>
+<tr><td><b>1. 消す・置き換える</b></td><td>完全に戻る（86.2%）</td><td>新しい手順書を書いたら、古いものは消すか旧版の印を付けて検索から外す</td></tr>
+<tr><td>2. 並べ直す</td><td>93.1%まで戻る</td><td>消せない事情があるときの保険</td></tr>
+<tr><td>3. 探し直しループ</td><td>答えが90.6%→96.9%に戻る</td><td>間違った1件に頼らなくなる。費用は約2倍</td></tr>
+</table>
+
+<h2><small>結果 3 ・ 文脈つきチャンクと探し直しループ</small>単体では小さい。組み合わせると効く</h2>
+<p class="point">文脈つきチャンクは検索だけでは効果がなかったが、並べ直しと組み合わせると29問すべてで正しい文書が1位に来た。</p>
+<div class="two">
+<div class="card" style="margin:0"><b>文脈つきチャンク</b><p style="font-size:14.5px">各断片に、Haikuが「どの文書のどの話か」を一文書き足す（Anthropicが公開した手法）。</p>
+<table><tr><th></th><th class="r">ハイブリッド</th><th class="r">＋並べ直し</th></tr><tr><td>文脈なし</td><td class="r">86.2%</td><td class="r">96.6%</td></tr><tr><td>文脈つき</td><td class="r">86.2%</td><td class="r"><b style="color:var(--acc)">100%</b></td></tr></table>
+<p style="font-size:13.5px;color:var(--sub)">今回の文書は短く、もともと見出しで区切って文書名も付けていたので伸びしろが小さかった。仕様書や議事録のような長い文書で効く手法。</p></div>
+<div class="card" style="margin:0"><b>探し直しループ（最大2回）</b><p style="font-size:14.5px">1回目の結果で答えられるかをHaikuが判定し、足りなければ言い換えて探し直す。</p>
+<table><tr><th></th><th class="r">そのまま</th><th class="r">ループあり</th></tr><tr><td>整ったノート</td><td class="r">96.9%</td><td class="r">96.9%</td></tr><tr><td>散らかったノート</td><td class="r">90.6%</td><td class="r"><b style="color:var(--acc)">96.9%</b></td></tr></table>
+<p style="font-size:13.5px;color:var(--sub)">資料が荒れているときの保険。3回以上探し直しても伸びないという調査があり、最大2回にした。</p></div>
+</div>
+
+<h2><small>結果 4 ・ セマンティックレイヤー</small>数字の「それっぽい間違い」を仕組みで止める</h2>
+<p class="point">指標の辞書を持たせたエージェントは、正解率が93.8%から97.9%に上がり、数字の質問は12問すべて正解した。</p>
+<div class="card">
+<svg viewBox="0 0 860 150" role="img" aria-label="エージェントの正解率 93.8%から97.9%へ">
+  <text x="0" y="20" font-size="15" font-weight="700" fill="#1d2433">エージェントの正解率（48問）と、数字の質問（12問）</text>
+  <g font-size="13.5" fill="#1d2433">
+    <text x="240" y="62" text-anchor="end">ふつうのエージェント</text><rect x="250" y="46" width="412.7" height="24" rx="3" fill="#b7bdc8"/><text x="671" y="63" fill="#5b6475">93.8%　数字 11/12</text>
+    <text x="240" y="107" text-anchor="end" font-weight="700">＋指標の辞書</text><rect x="250" y="91" width="430.8" height="24" rx="3" fill="#2f5bd3"/><text x="689" y="108" fill="#2f5bd3" font-weight="700">97.9%　数字 12/12</text>
+    <line x1="250" y1="36" x2="250" y2="128" stroke="#c9cfda"/>
+  </g>
+</svg>
+</div>
+<p><b>仕組み。</b>AIに生の表を見せてSQLを書かせるのをやめた。指標と切り口の定義を辞書（<code>metrics.json</code>）に書き、AIは「どの指標を・どの切り口で・いつからいつまで」を選ぶだけ。SQLは仕組みが辞書から組み立てる。dbtのSemantic LayerやLookerのLookMLと同じ考え方。辞書には注意書きも書ける。</p>
+<p style="font-weight:600;margin-top:18px">「2026年11月のユーザー数は？」への答え</p>
+<div class="two">
+  <div class="ans ng"><div class="k">ふつうのエージェント</div>2026年11月のユーザー数は <b>8,454人</b> です。</div>
+  <div class="ans okk"><div class="k">＋指標の辞書</div>日別のユーザー数を足すと8,454ですが、同じ人を何度も数えるので<b>期間のユーザー数ではありません</b>。正確な数はBigQueryで数え直す必要があります。</div>
+</div>
+<p>分析のAIで一番怖いのは、誤りではなく「もっともらしい誤り」。定義をデータエンジニアが辞書に書き、AIは辞書からしか数字を出せないようにすれば、定義の間違いは仕組みで防げる。辞書にない数字（例：直帰率、11月の診断完了率）は「出せない」と理由つきで答える。</p>
+
+<h2><small>結果 5 ・ 権限</small>探す前に絞るのが定石</h2>
+<p class="point">どちらのやり方でも、見てはいけない文書の漏れは0件。差が出たのは、AIに渡せる資料の数。</p>
+<div class="card">
+<svg viewBox="0 0 860 250" role="img" aria-label="権限の絞り方で、AIに渡せる資料の数が変わる">
+  <text x="0" y="20" font-size="15" font-weight="700" fill="#1d2433">AIに渡せる資料（1問あたり平均、上位5件のうち）</text>
+  <g font-size="13.5" fill="#1d2433">
+    <text x="0" y="62" font-weight="700">一般の社員</text>
+    <text x="0" y="96">探す前に絞る</text><text x="0" y="146">探したあとで消す</text>
+    <text x="440" y="62" font-weight="700">分析担当</text>
+    <text x="440" y="96">探す前に絞る</text><text x="440" y="146">探したあとで消す</text>
+  </g>
+  <!-- doc icons: w 28 h 34 gap 8 -->
+  <g fill="#2f5bd3">
+    <rect x="130" y="74" width="28" height="34" rx="4"/><rect x="166" y="74" width="28" height="34" rx="4"/><rect x="202" y="74" width="28" height="34" rx="4"/><rect x="238" y="74" width="28" height="34" rx="4"/><rect x="274" y="74" width="28" height="34" rx="4"/>
+    <rect x="570" y="74" width="28" height="34" rx="4"/><rect x="606" y="74" width="28" height="34" rx="4"/><rect x="642" y="74" width="28" height="34" rx="4"/><rect x="678" y="74" width="28" height="34" rx="4"/><rect x="714" y="74" width="28" height="34" rx="4"/>
+  </g>
+  <g fill="#2f5bd3">
+    <rect x="130" y="124" width="28" height="34" rx="4"/><rect x="166" y="124" width="28" height="34" rx="4"/><rect x="202" y="124" width="25.2" height="34" rx="4"/>
+    <rect x="570" y="124" width="28" height="34" rx="4"/><rect x="606" y="124" width="28" height="34" rx="4"/><rect x="642" y="124" width="28" height="34" rx="4"/><rect x="678" y="124" width="28" height="34" rx="4"/><rect x="714" y="124" width="16.8" height="34" rx="4"/>
+  </g>
+  <g fill="none" stroke="#c0392b" stroke-dasharray="3 3">
+    <rect x="227" y="124" width="75" height="34" rx="4"/><rect x="730.8" y="124" width="11.2" height="34" rx="4"/>
+  </g>
+  <g font-size="14" font-weight="700"><text x="314" y="97" fill="#2f5bd3">5.0件</text><text x="314" y="147" fill="#c0392b">2.9件</text><text x="754" y="97" fill="#2f5bd3">5.0件</text><text x="754" y="147" fill="#c0392b">4.6件</text></g>
+  <text x="0" y="200" font-size="13" fill="#5b6475">赤い点線＝検索で拾ったが、権限がないので後から消えた分。どの方法でも、見てはいけない文書の漏れは0件。</text>
+  <text x="0" y="224" font-size="13" fill="#5b6475">1位正解は絞り方で変わらない（一般の社員 94.7%、分析担当 92.9%）。違いは答えの材料の量。</text>
+</svg>
+</div>
+<p><b>後で消すやり方の問題。</b>上位5件を拾ってから権限のないものを消すので、見られる文書が少ない人ほどAIの答えが弱くなる。しかも、消す処理を忘れた箇所が1つあるだけで漏れる。</p>
+<p><b>探す前に絞るやり方。</b>ベクトル検索には「この印のものだけ」という絞り込みを渡し、全文検索にはSQLのWHEREを付ける。見てよいものの中から上位5件を選ぶので、件数が減らない。Vectorizeは絞り込みに使う項目を先に登録しないと、登録前に入れたデータを絞れない。権限は後から足すと作り直しになるので、最初から文書の印として設計に入れる。</p>
+
+<h2><small>まとめ</small>見送ったもの・この実験の限界・次にやること</h2>
+<p><b>GraphRAGは見送った。</b>文書どうしのつながりをたどって答える方法で、「全体として何が言えるか」のような質問に強い。ただ今回の外れは、つながりをたどれないことが原因ではなかった。文書が数百本に増え、「この指標に関わる文書を全部」のような質問が外れ始めたら試す。</p>
+<div class="note">
+<b>この実験の限界</b>
+<ul>
+<li>質問が48問と少ない。1問の差が約3ポイントになるので、答えの正解率で1〜2問の差は偶然と区別できない。検索の数字のほうが安定している</li>
+<li>採点するAIも間違える。外れの多くは、採点基準が「4週分まとめて比べる」など具体的すぎ、趣旨は合っている答えを落としていた</li>
+<li>ナレッジは実験用に作った文書。本物の社内文書はもっと長く書き方もばらばらなので、手法の効き方は変わりうる</li>
+<li>答えるAIはHaikuだけ。OpusやSonnetなら差は縮まる可能性が高い</li>
+</ul>
+</div>
+<p><b>次にやること（おすすめ順）</b></p>
+<ol>
+<li>採点基準を直し、質問を100問以上に増やす（数字の信頼度を上げる）</li>
+<li>BigQueryを直接引く道具にする（指標の辞書はそのまま使え、仕事のGA4分析に持ち込める）</li>
+<li>ノートを足すときに、同じテーマの古い文書を自動で見つけて「消す候補」として出す（結果2の運用を自動化する）</li>
+</ol>
+<p class="src" style="margin-top:28px">計測：非公開の実験環境で実行。公開版のGA4の数字は乱数で作ったサンプル（sample-data/）に差し替えている。</p>
+</main>
+</body>
+</html>

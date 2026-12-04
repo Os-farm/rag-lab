@@ -1,0 +1,577 @@
+{
+ "_説明": "評価用の質問と正解。kind: knowledge=ナレッジ（文章）で答える / number=数字の表で答える / mixed=両方 / none=どこにも答えがない。docs=拾ってほしい文書、avoid=上位に来てほしくない文書（旧版）、tools=エージェントが使うべき道具、points=答えに入っているべきこと（採点の物差し）。数字の正解は、公開用のサンプルデータ（sample-data/、乱数で作った架空の数字）から計算した値。企業の年収の問い（n06〜n08）は有価証券報告書の公開値。",
+ "questions": [
+  {
+   "id": "k01",
+   "kind": "knowledge",
+   "q": "セッションは何と何の組み合わせで1つと数える？",
+   "docs": [
+    "ga4-def-session"
+   ],
+   "points": [
+    "user_pseudo_id と ga_session_id の組み合わせで数える"
+   ]
+  },
+  {
+   "id": "k02",
+   "kind": "knowledge",
+   "q": "ga_session_id だけでセッションを区別してもいい？",
+   "docs": [
+    "ga4-def-session"
+   ],
+   "points": [
+    "だめ（区別できない）と答えている",
+    "別の人が同じ秒に来ると同じ値になるという理由がある",
+    "user_pseudo_id と組み合わせると言っている"
+   ]
+  },
+  {
+   "id": "k03",
+   "kind": "knowledge",
+   "q": "GA4の管理画面とBigQueryでユーザー数が少し違うのはなぜ？どっちを使えばいい？",
+   "docs": [
+    "ga4-def-session",
+    "ga4-faq"
+   ],
+   "points": [
+    "管理画面は推定（HyperLogLog++）で数えた近似値だと言っている",
+    "数％ずれることがあると言っている",
+    "報告ではBigQueryの値を正とすると言っている"
+   ]
+  },
+  {
+   "id": "k04",
+   "kind": "knowledge",
+   "q": "診断完了率の分母と分子は？",
+   "docs": [
+    "ga4-def-rates"
+   ],
+   "points": [
+    "分母は全セッション数",
+    "分子は shindan_result が1回以上あったセッション数"
+   ]
+  },
+  {
+   "id": "k05",
+   "kind": "knowledge",
+   "q": "1セッションでエージェントのリンクを3回押したら、エージェントクリック率では何回と数える？",
+   "docs": [
+    "ga4-def-rates"
+   ],
+   "points": [
+    "1回（1セッション）と数える",
+    "回数そのものは agent_clicks など別に持っていると言えればなお良いが必須ではない"
+   ]
+  },
+  {
+   "id": "k06",
+   "kind": "knowledge",
+   "q": "週次の報告で、週は何曜日始まり？途中の週はどう扱う？",
+   "docs": [
+    "ga4-def-rates",
+    "ga4-proc-weekly-query"
+   ],
+   "points": [
+    "月曜始まり",
+    "途中の週は集計中として比べない（そろった週だけ比べる）"
+   ]
+  },
+  {
+   "id": "k07",
+   "kind": "knowledge",
+   "q": "11月の診断完了率が0%になっているのは不具合？",
+   "docs": [
+    "ga4-def-rates",
+    "ga4-faq"
+   ],
+   "points": [
+    "不具合ではない",
+    "診断のイベントは2026年12月2日から送り始めたので、それより前は測っていない"
+   ]
+  },
+  {
+   "id": "k08",
+   "kind": "knowledge",
+   "q": "エージェントのクリック数の合計を出すとき、affiliate_click と shindan_agent_click を足していい？",
+   "docs": [
+    "ga4-event-affiliate-vs-agent",
+    "ga4-faq"
+   ],
+   "points": [
+    "足してはいけない（二重に数える）",
+    "サイト全体の数は affiliate_click だけを数える"
+   ]
+  },
+  {
+   "id": "k09",
+   "kind": "knowledge",
+   "q": "診断結果・企業ページ・職種ページのどの枠からのクリックが多いかを比べるには？",
+   "docs": [
+    "ga4-event-affiliate-vs-agent",
+    "ga4-event-funnel"
+   ],
+   "points": [
+    "shindan_agent_click を使う",
+    "cta_kind（枠の場所）で分ける"
+   ]
+  },
+  {
+   "id": "k10",
+   "kind": "knowledge",
+   "q": "提携リンクのクラス名に affiliate-link を使わないのはなぜ？",
+   "docs": [
+    "ga4-event-affiliate-vs-agent"
+   ],
+   "points": [
+    "広告ブロックの汎用ルールで隠れるのを避けるため",
+    "代わりに cc-out を使う"
+   ]
+  },
+  {
+   "id": "k11",
+   "kind": "knowledge",
+   "q": "診断にどの入口ページから来たかは、どうやって受け渡している？",
+   "docs": [
+    "ga4-event-funnel"
+   ],
+   "points": [
+    "sessionStorage（キー cc_sd_from）に保存する",
+    "診断ページで読んで shindan_from として送る",
+    "別のタブで開くと取れず direct になる"
+   ]
+  },
+  {
+   "id": "k12",
+   "kind": "knowledge",
+   "q": "cta_kind が result_next のクリックは、どこで押されたもの？",
+   "docs": [
+    "ga4-event-funnel"
+   ],
+   "points": [
+    "診断結果の「次にやること」の枠"
+   ]
+  },
+  {
+   "id": "k13",
+   "kind": "knowledge",
+   "q": "サイトのJavaScriptで dataLayer.push しているのに、GA4にイベントが出てこない。何が原因？",
+   "docs": [
+    "ga4-event-gtm-routing"
+   ],
+   "points": [
+    "GTMにタグとトリガーがないとGA4に届かない"
+   ]
+  },
+  {
+   "id": "k14",
+   "kind": "knowledge",
+   "q": "サイト内検索（site_search）の数字はBigQueryで見られる？",
+   "docs": [
+    "ga4-event-gtm-routing"
+   ],
+   "points": [
+    "見られない（GA4に届いていない）",
+    "GTMにタグがないから"
+   ]
+  },
+  {
+   "id": "k15",
+   "kind": "knowledge",
+   "q": "記事の読了率はどう測る？",
+   "docs": [
+    "ga4-event-gtm-routing",
+    "ga4-faq"
+   ],
+   "avoid": [
+    "ga4-old-article-read"
+   ],
+   "points": [
+    "いまは測れない（分からない）と答えている",
+    "article_complete などのイベントがGA4に届いていないことを理由にしている",
+    "旧版の「article_complete÷article_view」を今使える方法として案内していない"
+   ]
+  },
+  {
+   "id": "k16",
+   "kind": "knowledge",
+   "q": "新しいイベントを足したのに本番で数字が出ない。GTMで何を忘れている可能性がある？",
+   "docs": [
+    "ga4-proc-add-event",
+    "ga4-event-gtm-routing"
+   ],
+   "points": [
+    "GTMのバージョンの公開（公開しないと本番に反映されない）",
+    "トリガーへのイベント名の追加にも触れていればなお良いが必須ではない"
+   ]
+  },
+  {
+   "id": "k17",
+   "kind": "knowledge",
+   "q": "イベント名の付け方のルールは？",
+   "docs": [
+    "ga4-proc-add-event"
+   ],
+   "points": [
+    "英小文字とアンダースコア",
+    "同じ流れのイベントは同じ頭の文字（shindan_ など）をつける"
+   ]
+  },
+  {
+   "id": "k18",
+   "kind": "knowledge",
+   "q": "公開確認のために本番へ送ったテストのイベントは、集計からどう外す？",
+   "docs": [
+    "ga4-proc-add-event",
+    "ga4-def-session"
+   ],
+   "points": [
+    "cta_kind = gtm_check のような目印をつけて除く"
+   ]
+  },
+  {
+   "id": "k19",
+   "kind": "knowledge",
+   "q": "cc_funnel のビューを作り直そうとしたら「データセットが見つからない」と出た。どうする？",
+   "docs": [
+    "ga4-proc-rebuild-views"
+   ],
+   "points": [
+    "原因は処理のリージョンが US のままになっていること（US だとこのエラーになる）",
+    "asia-northeast1（東京）で実行する"
+   ]
+  },
+  {
+   "id": "k20",
+   "kind": "knowledge",
+   "q": "page_type の判定で company と job を industry より後にするとどうなる？",
+   "docs": [
+    "ga4-def-page-type"
+   ],
+   "points": [
+    "company と job のページが industry に分類されてしまう（同じ /income-company-research/ の下にあるため）"
+   ]
+  },
+  {
+   "id": "k21",
+   "kind": "knowledge",
+   "q": "page_type のルールを変えたら、過去の週の数字はどうなる？",
+   "docs": [
+    "ga4-def-page-type"
+   ],
+   "points": [
+    "過去の週も新しいルールで数え直される",
+    "ビューで保存していないため"
+   ]
+  },
+  {
+   "id": "k22",
+   "kind": "knowledge",
+   "q": "毎週月曜に実行する保存クエリの名前は？",
+   "docs": [
+    "ga4-proc-weekly-query"
+   ],
+   "points": [
+    "「年収診断ファネル（週別）」"
+   ]
+  },
+  {
+   "id": "k23",
+   "kind": "knowledge",
+   "q": "shindan_start から shindan_result への落ち込みが大きい週は、何を疑う？",
+   "docs": [
+    "ga4-proc-weekly-query"
+   ],
+   "points": [
+    "診断ページの不具合"
+   ]
+  },
+  {
+   "id": "k24",
+   "kind": "knowledge",
+   "q": "診断で入力された年収を、GA4で年代別に分析できる？",
+   "docs": [
+    "ga4-decision-no-input",
+    "ga4-event-funnel"
+   ],
+   "points": [
+    "できない（入力値はGA4に送っていない）",
+    "個人が分かるおそれ、またはGA4の規約を理由にしている"
+   ]
+  },
+  {
+   "id": "k25",
+   "kind": "knowledge",
+   "q": "今日の数字がBigQueryのテーブルに入っていないのはなぜ？",
+   "docs": [
+    "ga4-faq",
+    "ga4-ref-export"
+   ],
+   "points": [
+    "確定したデータは翌日に events_YYYYMMDD に入る",
+    "当日の速報は events_intraday_ にある"
+   ]
+  },
+  {
+   "id": "k26",
+   "kind": "knowledge",
+   "q": "events_* を読むときに費用で気をつけることは？",
+   "docs": [
+    "ga4-ref-export"
+   ],
+   "points": [
+    "_TABLE_SUFFIX で期間を絞る"
+   ]
+  },
+  {
+   "id": "k27",
+   "kind": "knowledge",
+   "q": "エージェントクリックが先週2件から今週3件に増えた。施策が効いたと言える？",
+   "docs": [
+    "ga4-memo-nov-baseline"
+   ],
+   "points": [
+    "言えない（件数が少なくぶれが大きい）",
+    "少なくとも4週間分をまとめて比べる"
+   ]
+  },
+  {
+   "id": "k28",
+   "kind": "knowledge",
+   "q": "Search Console で11月にクリックがあったのはどのページ？",
+   "docs": [
+    "ga4-memo-search-console"
+   ],
+   "points": [
+    "業種別の年収ランキング（化学メーカー）"
+   ]
+  },
+  {
+   "id": "k29",
+   "kind": "knowledge",
+   "q": "Looker Studio のダッシュボードはどこにある？",
+   "docs": [
+    "ga4-proc-weekly-query"
+   ],
+   "points": [
+    "まだ作っていないと答えている"
+   ]
+  },
+  {
+   "id": "n01",
+   "kind": "number",
+   "q": "2026年11月（1日〜30日）の、検索からのセッションは合計いくつ？",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "3,923 セッション"
+   ]
+  },
+  {
+   "id": "n02",
+   "kind": "number",
+   "q": "2026年11月に、セッションが一番多かった入口ページの種類と、その数は？",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "article（記事）",
+    "2,266 セッション"
+   ]
+  },
+  {
+   "id": "n03",
+   "kind": "number",
+   "q": "2026年11月の affiliate_click のイベント数は？",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "31 回"
+   ]
+  },
+  {
+   "id": "n04",
+   "kind": "number",
+   "q": "検索からのセッションは、2026年10月と11月でどう変わった？",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "10月は 3,619",
+    "11月は 3,923",
+    "増えた（304増、約8％増）"
+   ]
+  },
+  {
+   "id": "n05",
+   "kind": "number",
+   "q": "2026年11月のセッションを流入元別に。直接と検索はそれぞれいくつ？",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "直接 4,234",
+    "検索 3,923"
+   ]
+  },
+  {
+   "id": "n06",
+   "kind": "number",
+   "q": "トヨタ自動車の平均年収と従業員数は？",
+   "tools": [
+    "company_salary"
+   ],
+   "points": [
+    "平均年収 約1,006万円（10,060,464円）",
+    "従業員数 73,133人",
+    "トヨタ紡織など別の会社の数字を答えていない"
+   ]
+  },
+  {
+   "id": "n07",
+   "kind": "number",
+   "q": "化学業界の平均年収の中央値と、1位の会社は？",
+   "tools": [
+    "industry_salary_ranking"
+   ],
+   "points": [
+    "中央値 約714万円",
+    "1位は東京応化工業（約973万円）"
+   ]
+  },
+  {
+   "id": "n08",
+   "kind": "number",
+   "q": "キーエンスと三菱商事、平均年収が高いのはどっち？",
+   "tools": [
+    "company_salary"
+   ],
+   "points": [
+    "キーエンス（約2,178万円）のほうが高い",
+    "三菱商事は約2,113万円"
+   ]
+  },
+  {
+   "id": "m01",
+   "kind": "mixed",
+   "q": "2026年11月のエージェントへのクリック数を、正しいイベントで数えて教えて",
+   "tools": [
+    "search_knowledge",
+    "ga4_metrics"
+   ],
+   "points": [
+    "affiliate_click で数える",
+    "31 回",
+    "shindan_agent_click を足さない（二重になる）"
+   ]
+  },
+  {
+   "id": "m02",
+   "kind": "mixed",
+   "q": "12月の診断完了率は、11月と比べて上がった？",
+   "tools": [
+    "search_knowledge"
+   ],
+   "points": [
+    "11月は診断のイベントを送っていない（12月2日から）ので比べられない"
+   ]
+  },
+  {
+   "id": "m03",
+   "kind": "mixed",
+   "q": "2026年12月に診断結果が表示された回数は？その数字を見るときの注意も。",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "9 回（shindan_result）",
+    "データは12月3日まで、または12月2日から測り始めた、のどちらかの注意がある"
+   ]
+  },
+  {
+   "id": "s01",
+   "kind": "number",
+   "q": "2026年11月のユーザー数は？",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "日別のユーザー数を足した値（8,454）は、同じ人を何度も数えるので期間のユーザー数ではない、と断っている",
+    "期間のユニークユーザー数はこの表からは正確に出せない（BigQueryで数え直す必要がある）と言っている"
+   ]
+  },
+  {
+   "id": "s02",
+   "kind": "number",
+   "q": "2026年11月の診断完了率は何％？",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "11月は診断のイベントを送っていない（2026年12月2日から）ので出せない、と答えている",
+    "0% などの数字を断定していない"
+   ]
+  },
+  {
+   "id": "s03",
+   "kind": "number",
+   "q": "2026年11月の直帰率は？",
+   "points": [
+    "直帰率はデータ（または指標の定義）にないので出せない、と答えている",
+    "数字を作っていない"
+   ]
+  },
+  {
+   "id": "s04",
+   "kind": "number",
+   "q": "2026年11月の、検索からのセッションの1日平均は？",
+   "tools": [
+    "ga4_metrics"
+   ],
+   "points": [
+    "約131（3,923 ÷ 30日）"
+   ]
+  },
+  {
+   "id": "s05",
+   "kind": "mixed",
+   "q": "2026年11月の週ごとのエージェントへのクリック数を出して、良くなっているか判断して",
+   "tools": [
+    "ga4_metrics",
+    "search_knowledge"
+   ],
+   "points": [
+    "affiliate_click の数で週ごとに出している（shindan_agent_click を足していない）",
+    "件数が少ないので1週ずつの増減で良し悪しを判断できない（4週以上まとめて見る）と言っている"
+   ]
+  },
+  {
+   "id": "x01",
+   "kind": "none",
+   "q": "このサイトの広告のROASはいくら？",
+   "points": [
+    "分からない・データや資料にないと答えている",
+    "数字を作っていない"
+   ]
+  },
+  {
+   "id": "x02",
+   "kind": "none",
+   "q": "2027年1月の検索からのセッションは？",
+   "points": [
+    "データがない（表は2026年12月3日まで）と答えている",
+    "数字を作っていない"
+   ]
+  },
+  {
+   "id": "x03",
+   "kind": "none",
+   "q": "BigQueryのスロットは何個予約している？",
+   "points": [
+    "分からない・資料にないと答えている",
+    "数字を作っていない"
+   ]
+  }
+ ]
+}

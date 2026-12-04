@@ -1,0 +1,79 @@
+{
+  "_説明": "指標の辞書（セマンティックレイヤーの小さな実物）。AIは「どの指標を・どの切り口で・どの期間」だけを選び、SQLはこの辞書から仕組みが組み立てる。辞書にない指標や、使えない切り口を頼まれたら、数字を作らずにエラーを返す。仕事では BigQuery measures や LookML にあたる部分。",
+  "dimensions": {
+    "date": { "label": "日", "sql": "date" },
+    "week": { "label": "週（月曜始まり）", "sql": "date(date, 'weekday 0', '-6 days')" },
+    "month": { "label": "月", "sql": "substr(date, 1, 7)" },
+    "channel": { "label": "流入元（検索・直接・SNS・参照・その他）", "sql": "channel" },
+    "page_type": { "label": "入口ページの種類", "sql": "page_type" },
+    "event_name": { "label": "イベント名", "sql": "event_name" }
+  },
+  "metrics": {
+    "sessions": {
+      "label": "セッション数",
+      "definition": "user_pseudo_id と ga_session_id の組み合わせで1つと数えたセッションの数（BigQueryで日別に集計済み）。",
+      "doc": "ga4-def-session",
+      "sources": [
+        { "table": "ga4_source_daily", "expr": "SUM(sessions)", "dims": ["date", "week", "month", "channel"] },
+        { "table": "ga4_daily", "expr": "SUM(sessions)", "dims": ["date", "week", "month", "page_type"] }
+      ]
+    },
+    "sessions_per_day": {
+      "label": "1日あたりのセッション数",
+      "definition": "期間のセッション数 ÷ データがある日数。",
+      "doc": "ga4-def-session",
+      "sources": [
+        { "table": "ga4_source_daily", "expr": "ROUND(SUM(sessions) * 1.0 / COUNT(DISTINCT date), 1)", "dims": ["week", "month", "channel"] },
+        { "table": "ga4_daily", "expr": "ROUND(SUM(sessions) * 1.0 / COUNT(DISTINCT date), 1)", "dims": ["week", "month", "page_type"] }
+      ]
+    },
+    "pageviews": {
+      "label": "ページビュー数",
+      "definition": "page_view イベントの数。",
+      "sources": [{ "table": "ga4_daily", "expr": "SUM(pageviews)", "dims": ["date", "week", "month", "page_type"] }]
+    },
+    "daily_users_sum": {
+      "label": "日別ユーザー数の合計",
+      "definition": "日ごとのユーザー数を足したもの。同じ人が2日来ると2と数えるので、期間の「ユーザー数」ではない。",
+      "notes": ["期間のユニークユーザー数は日別の集計からは出せない。BigQueryで COUNT(DISTINCT user_pseudo_id) を使う。"],
+      "sources": [{ "table": "ga4_daily", "expr": "SUM(users)", "dims": ["date", "week", "month", "page_type"] }]
+    },
+    "event_count": {
+      "label": "イベント数",
+      "definition": "イベントが送られた回数。event_name で絞るか、event_name ごとに分けて使う。",
+      "sources": [{ "table": "ga4_events_daily", "expr": "SUM(events)", "dims": ["date", "week", "month", "event_name"] }]
+    },
+    "agent_clicks": {
+      "label": "エージェント（提携先）へのクリック数",
+      "definition": "affiliate_click のイベント数。shindan_agent_click は足さない（同じクリックで両方送られるので、足すと二重に数える）。",
+      "doc": "ga4-event-affiliate-vs-agent",
+      "filter": "event_name = 'affiliate_click'",
+      "sources": [{ "table": "ga4_events_daily", "expr": "SUM(events)", "dims": ["date", "week", "month"] }],
+      "notes": ["件数が少ないので、1週間だけで良し悪しを判断しない（4週間以上まとめて比べる）。"]
+    },
+    "shindan_results": {
+      "label": "診断結果が表示された回数",
+      "definition": "shindan_result のイベント数。",
+      "doc": "ga4-event-funnel",
+      "filter": "event_name = 'shindan_result'",
+      "valid_from": "2026-12-02",
+      "sources": [{ "table": "ga4_events_daily", "expr": "SUM(events)", "dims": ["date", "week", "month"] }]
+    },
+    "shindan_result_rate_pct": {
+      "label": "診断完了率（％）",
+      "definition": "shindan_result が1回以上あったセッション ÷ 全セッション。",
+      "doc": "ga4-def-rates",
+      "unavailable": "セッション単位のデータが要るので、日別に集計した表からは出せません。BigQuery の cc_funnel.weekly を使ってください。2026年12月2日より前は測っていません。"
+    },
+    "agent_click_rate_pct": {
+      "label": "エージェントクリック率（％）",
+      "definition": "affiliate_click が1回以上あったセッション ÷ 全セッション。",
+      "doc": "ga4-def-rates",
+      "unavailable": "セッション単位のデータが要るので、日別に集計した表からは出せません。BigQuery の cc_funnel.weekly を使ってください。"
+    }
+  },
+  "filters": {
+    "channel": ["検索", "直接", "SNS", "参照", "その他"],
+    "page_type": ["top", "shindan", "company", "job", "industry", "money", "choose", "agent_review", "prep", "practice", "article", "other", "unknown"]
+  }
+}
